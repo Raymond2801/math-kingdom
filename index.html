@@ -221,7 +221,7 @@
   /* ------------------------------------------------------------ overlays */
   /* Overlays are sized to canvasWrapper only, so they never cover the number pad.
      The live 3D scene shows through behind the menus. */
-  #overlay, #worldSelectOverlay, #levelSelectOverlay, #shopOverlay, #pauseOverlay {
+  #overlay, #worldSelectOverlay, #levelSelectOverlay, #shopOverlay, #pauseOverlay, #startOverOverlay {
     position: absolute;
     inset: 0;
     display: none;
@@ -236,6 +236,7 @@
   #overlay::before, #overlay::after,
   #worldSelectOverlay::before, #worldSelectOverlay::after,
   #shopOverlay::before, #shopOverlay::after, #pauseOverlay::before, #pauseOverlay::after,
+  #startOverOverlay::before, #startOverOverlay::after,
   #levelSelectOverlay::before, #levelSelectOverlay::after { content: ""; flex: 1 0 0; }
   #overlay {
     background: radial-gradient(circle at 50% 40%, rgba(60,40,120,0.5), rgba(8,6,26,0.86));
@@ -248,10 +249,11 @@
   }
   #shopOverlay { background: linear-gradient(rgba(30,16,80,0.86), rgba(14,10,44,0.93)); z-index: 40; }
   #pauseOverlay { background: rgba(12,8,40,0.7); z-index: 25; }
-  #shopOverlay.active, #pauseOverlay.active { display: flex; }
+  #startOverOverlay { background: rgba(12,8,40,0.7); z-index: 45; }
+  #shopOverlay.active, #pauseOverlay.active, #startOverOverlay.active { display: flex; }
   #worldSelectOverlay.active, #levelSelectOverlay.active { display: flex; }
 
-  #overlayCard, #pauseCard {
+  #overlayCard, #pauseCard, #startOverCard {
     background: linear-gradient(#41327f, #261a55);
     border: 3px solid var(--gold);
     border-radius: 24px;
@@ -267,7 +269,7 @@
     color: var(--gold);
     text-shadow: 0 3px 0 #8a5a0a, 0 6px 14px rgba(0,0,0,0.5);
   }
-  #overlaySubtitle {
+  #overlaySubtitle, #startOverText {
     font-size: clamp(16px, 3.5vw, 22px);
     font-weight: 700;
     margin-bottom: 18px;
@@ -299,6 +301,11 @@
     box-shadow: 0 5px 0 #2a5da0, inset 0 2px 0 rgba(255,255,255,0.4);
   }
   .overlayBtn.secondary:active { transform: translateY(3px); box-shadow: 0 2px 0 #2a5da0; }
+  .overlayBtn.danger {
+    background: linear-gradient(#ff9a8f, #e5544a);
+    box-shadow: 0 5px 0 #a13a32, inset 0 2px 0 rgba(255,255,255,0.4);
+  }
+  .overlayBtn.danger:active { transform: translateY(3px); box-shadow: 0 2px 0 #a13a32; }
 
   /* ------------------------------------------------------- menu screens */
   #worldSelectOverlay h1, #levelSelectOverlay h1, #shopOverlay h1 {
@@ -456,6 +463,7 @@
     background: rgba(20,14,48,0.65); border: 2px solid rgba(255,255,255,0.35);
   }
   .segBtn.on { background: #fff; color: #3a2750; border-color: var(--gold); }
+  #startOverBtn { flex: none; margin-top: 18px; }
   #menuToggles .iconBtn { background: rgba(255,255,255,0.92); border-color: #fff; }
   .iconBtn.off { opacity: 0.55; text-decoration: line-through; }
 
@@ -573,10 +581,10 @@
     #spells { flex-direction: row; bottom: 6px; right: 6px; gap: 6px; }
     .spellBtn { width: 42px; height: 42px; font-size: 19px; }
     #banner { top: 54px; padding: 0 10px; }
-    #overlay, #pauseOverlay { padding: 6px; }
-    #overlayCard, #pauseCard { padding: 8px 20px 12px; max-width: 96vw; border-radius: 18px; }
+    #overlay, #pauseOverlay, #startOverOverlay { padding: 6px; }
+    #overlayCard, #pauseCard, #startOverCard { padding: 8px 20px 12px; max-width: 96vw; border-radius: 18px; }
     #overlayTitle, .cardTitle { font-size: 26px; margin-bottom: 2px; }
-    #overlaySubtitle { font-size: 15px; margin-bottom: 6px; }
+    #overlaySubtitle, #startOverText { font-size: 15px; margin-bottom: 6px; }
     #resultStars { font-size: 40px; margin: 0 0 4px; }
     #resultStats, #missedBox { margin-bottom: 8px; }
     #missedBox { padding: 3px 12px 6px; }
@@ -594,6 +602,12 @@
     .lockIcon, #levelCards .lockIcon { top: 22px; }
     .levelCard { width: 164px; }
     .segRow { margin-bottom: 8px; }
+  }
+  /* Short and wide: the world cards fill the screen, so the start-over button would be out of
+     sight below them. It goes to the free corner beside the title and takes no height there. */
+  @media (max-height: 480px) and (min-width: 740px) {
+    #worldSelectOverlay::before, #menuBar { order: -2; }
+    #startOverBtn { order: -1; align-self: flex-end; margin: 0 max(0px, calc(50% - 470px)) -34px; }
   }
 </style>
 </head>
@@ -655,6 +669,7 @@
       <h1 aria-label="Math Kingdom"></h1>
       <p>Choose your world!</p>
       <div id="worldCards"></div>
+      <button id="startOverBtn" class="segBtn">🔄 Start over</button>
     </div>
     <div id="levelSelectOverlay">
       <div id="levelSelectHeader">
@@ -674,6 +689,16 @@
       <div class="shopGrid" id="shopPets"></div>
       <h2 id="shopSkinsTitle"></h2>
       <div class="shopGrid" id="shopSkins"></div>
+    </div>
+    <div id="startOverOverlay" role="dialog" aria-modal="true" aria-labelledby="startOverTitle" aria-describedby="startOverText">
+      <div id="startOverCard">
+        <div id="startOverTitle" class="cardTitle">Start over?</div>
+        <div id="startOverText"></div>
+        <div class="cardButtons">
+          <button id="startOverNo" class="overlayBtn primary">Keep my progress</button>
+          <button id="startOverYes" class="overlayBtn danger">Erase & start over</button>
+        </div>
+      </div>
     </div>
   </div>
   <div id="bottomPanel" class="disabled">
@@ -784,6 +809,9 @@
       shop: "Cửa hàng", back: "← Quay lại", pets: "🐾 Rồng con đồng hành", skins: "💣 Đại bác",
       buy: "Mua", equip: "Dùng", equipped: "Đang dùng ✓", unequip: "Cho nghỉ", needMore: "Thiếu {n}",
       paused: "Tạm dừng", resume: "▶ Chơi tiếp", quit: "🏠 Thoát", music: "🎵 Nhạc", sound: "🔊 Tiếng",
+      startOver: "🔄 Chơi lại từ đầu", startOverTitle: "Chơi lại từ đầu?",
+      startOverText: "Các cấp đã mở, sao, xu, kỷ lục, rồng con và đại bác sẽ bị xóa hết. Không lấy lại được đâu nhé!",
+      startOverNo: "Không, giữ lại", startOverYes: "Xóa hết, chơi lại",
       speed: "Tốc độ:", speeds: { slow: "🐢 Chậm", normal: "🐇 Vừa", fast: "🚀 Nhanh" },
       trySlower: "🐢 Thử chậm hơn",
       endless: "Vô tận", endlessLocked: "Hạ Trùm để mở", bestWave: "Kỷ lục: đợt {n}", waveReached: "Đến đợt {n}",
@@ -847,6 +875,9 @@
       shop: "Shop", back: "← Back", pets: "🐾 Baby dragon buddies", skins: "💣 Cannons",
       buy: "Buy", equip: "Use", equipped: "In use ✓", unequip: "Rest", needMore: "{n} more",
       paused: "Paused", resume: "▶ Resume", quit: "🏠 Quit", music: "🎵 Music", sound: "🔊 Sound",
+      startOver: "🔄 Start over", startOverTitle: "Start over?",
+      startOverText: "Your unlocked levels, stars, coins, records, baby dragons and cannons will be erased. You can't get them back!",
+      startOverNo: "Keep my progress", startOverYes: "Erase & start over",
       speed: "Speed:", speeds: { slow: "🐢 Slow", normal: "🐇 Normal", fast: "🚀 Fast" },
       trySlower: "🐢 Try it slower",
       endless: "Endless", endlessLocked: "Beat the boss to unlock", bestWave: "Best: wave {n}", waveReached: "Reached wave {n}",
@@ -1712,8 +1743,11 @@
     lava:    { price: 140, barrel: ["#3a0d08", "#c4371a", "#ffb03a", "#a82a12", "#2a0805"], breech: ["#ffe27a", "#e8501c", "#4a0f08"], band: "#2a1210", ball: "#ff6a1a", trail: [255, 90, 20] },
     rainbow: { price: 260, barrel: ["#e0457b", "#ff9f43", "#ffe66d", "#4cd38a", "#4a7dff"], breech: ["#ffffff", "#ff9fe0", "#7a4be0"], band: "#ffffff", ball: "#ffffff", trail: "rainbow" },
   };
+  function defaultMeta() {
+    return { coins: 0, stars: {}, best: {}, owned: ["classic"], skin: "classic", pet: null, music: true, sound: true, speed: "normal" };
+  }
   function loadMeta() {
-    const d = { coins: 0, stars: {}, best: {}, owned: ["classic"], skin: "classic", pet: null, music: true, sound: true, speed: "normal" };
+    const d = defaultMeta();
     try {
       const p = JSON.parse(localStorage.getItem(META_KEY)) || {};
       const count = (v) => Math.max(0, Math.floor(Number(v)) || 0);
@@ -1732,6 +1766,9 @@
     try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) { /* storage unavailable */ }
   }
   let meta = loadMeta();
+  // What a new player starts with. Music and sound are the device's settings, so they stay as they are.
+  function freshMeta() { return { ...defaultMeta(), music: meta.music, sound: meta.sound }; }
+  function hasProgress() { return JSON.stringify([progress, meta]) !== JSON.stringify([defaultProgress(), freshMeta()]); }
   function starsHtml(n) {
     return [1, 2, 3].map((i) => `<i class="${i <= n ? "" : "off"}">⭐</i>`).join("");
   }
@@ -2861,6 +2898,27 @@
   document.getElementById("quitBtn").addEventListener("click", () => { setPaused(false); showLevelSelect(currentWorld().id); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) setPaused(true); });
 
+  // ---- start over -------------------------------------------------------------
+  // Progress is saved per device, so a second child gets the first one's game. This wipes it, after
+  // asking: "no" is the default answer, and new players do not see the button at all.
+  function askStartOver(on) {
+    ["startOverTitle", "startOverText", "startOverNo", "startOverYes"].forEach((id) => { document.getElementById(id).textContent = t(id); });
+    document.getElementById("startOverOverlay").classList.toggle("active", on);
+    document.getElementById("worldSelectOverlay").inert = on;
+    document.getElementById(on ? "startOverNo" : "startOverBtn").focus();
+  }
+  document.getElementById("startOverBtn").addEventListener("click", () => { Audio_.resumeCtx(); askStartOver(true); });
+  document.getElementById("startOverNo").addEventListener("click", () => askStartOver(false));
+  document.getElementById("startOverYes").addEventListener("click", () => {
+    progress = defaultProgress();
+    meta = freshMeta();
+    saveProgress();
+    saveMeta();
+    askStartOver(false);
+    showWorldSelect();
+    document.querySelector("#worldCards button").focus();
+  });
+
   function showWorldSelect() {
     state.mode = "menu";
     clearTimers();
@@ -2884,6 +2942,8 @@
     document.getElementById("waveInfo").textContent = t("selectWorldPlaceholder");
     updateLangToggleUI();
     renderWorldCards();
+    document.getElementById("startOverBtn").textContent = t("startOver");
+    document.getElementById("startOverBtn").style.display = hasProgress() ? "" : "none";
     document.getElementById("worldSelectOverlay").classList.add("active");
     setBottomPanelEnabled(false);
     setHudMode("menu");
@@ -3085,6 +3145,10 @@
     Audio_.resumeCtx();
     if (state.mode === "playing" && (e.key === "Escape" || e.key === "p")) {
       setPaused(!state.paused);
+      return;
+    }
+    if (e.key === "Escape" && document.getElementById("startOverOverlay").classList.contains("active")) {
+      askStartOver(false);
       return;
     }
     if (!state.inputEnabled || state.paused) return;
